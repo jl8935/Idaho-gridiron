@@ -1,0 +1,50 @@
+name: Update Idaho Football Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: 'Comma-separated seasons to refresh (e.g. 26-27 or 27-28,26-27)'
+        required: false
+        default: '26-27'
+  schedule:
+    # Friday & Saturday nights (~11:30 PM MT) + Sunday morning (~10:30 AM MT) during Aug–Nov
+    - cron: '30 5 * 8-11 6,0'
+    - cron: '30 16 * 8-11 0'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Export latest MaxPreps snapshots
+        env:
+          SEASONS: ${{ github.event.inputs.seasons || '26-27' }}
+          FORCE_REFRESH: '1'
+        run: npm run export:static
+
+      - name: Commit updated data snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          if git diff --staged --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update Idaho football data snapshot"
+            git push
+          fi

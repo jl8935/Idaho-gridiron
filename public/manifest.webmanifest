@@ -1,0 +1,17 @@
+{
+  "name": "Idaho Gridiron — High School Football",
+  "short_name": "Idaho Gridiron",
+  "description": "Idaho High School Football rankings (Consensus, SRS, Colley, Elo, MaxPreps), weekly scoreboard, team schedules, and matchup previews.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1324",
+  "theme_color": "#0b1324",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
