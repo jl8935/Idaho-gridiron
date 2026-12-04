@@ -28,10 +28,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
+
+      - name: Export static data if missing
+        run: |
+          if [ ! -f public/data/26-27/bundle.json ]; then
+            npm run export:static
+          fi
 
       - name: Build static site
         env:
