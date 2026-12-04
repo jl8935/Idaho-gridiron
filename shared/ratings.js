@@ -125,10 +125,13 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
       wins: 0,
       losses: 0,
       ties: 0,
+      confWins: 0,
+      confLosses: 0,
       gamesPlayed: 0,
       pointsFor: 0,
       pointsAgainst: 0,
       cappedMovSum: 0,
+      resultsSeq: [],
     });
   }
 
@@ -179,17 +182,32 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     stHome.cappedMovSum += cappedDiffHome;
 
     let resHome = 0.5;
+    const isConf = g.gameType === 'conference';
     if (sHome > sAway) {
       stHome.wins++;
       stAway.losses++;
+      stHome.resultsSeq.push('W');
+      stAway.resultsSeq.push('L');
+      if (isConf) {
+        stHome.confWins++;
+        stAway.confLosses++;
+      }
       resHome = 1;
     } else if (sAway > sHome) {
       stAway.wins++;
       stHome.losses++;
+      stAway.resultsSeq.push('W');
+      stHome.resultsSeq.push('L');
+      if (isConf) {
+        stAway.confWins++;
+        stHome.confLosses++;
+      }
       resHome = 0;
     } else {
       stHome.ties++;
       stAway.ties++;
+      stHome.resultsSeq.push('T');
+      stAway.resultsSeq.push('T');
     }
 
     // Colley Matrix updates: C_ii += 1, C_ij -= 1, b_i += (W-L)/2
@@ -300,10 +318,26 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     const eloHistory = eloHistoryByTeam.get(t.teamPath) || [];
     const lastEloDelta = eloHistory.length > 0 ? eloHistory[eloHistory.length - 1].delta : 0;
 
+    const seq = st.resultsSeq || [];
+    let streak = '—';
+    if (seq.length > 0) {
+      const lastRes = seq[seq.length - 1];
+      let cnt = 0;
+      for (let i = seq.length - 1; i >= 0; i--) {
+        if (seq[i] === lastRes) cnt++;
+        else break;
+      }
+      streak = `${lastRes}${cnt}`;
+    }
+
     return {
       teamPath: t.teamPath,
       className: t.className,
       asOfRecord: st.ties > 0 ? `${st.wins}-${st.losses}-${st.ties}` : `${st.wins}-${st.losses}`,
+      confRecord: `${st.confWins || 0}-${st.confLosses || 0}`,
+      pointsFor: st.pointsFor || 0,
+      pointsAgainst: st.pointsAgainst || 0,
+      streak,
       asOfGamesPlayed: st.gamesPlayed,
       asOfPpg: st.gamesPlayed > 0 ? Number((st.pointsFor / st.gamesPlayed).toFixed(1)) : 0,
       asOfPapg: st.gamesPlayed > 0 ? Number((st.pointsAgainst / st.gamesPlayed).toFixed(1)) : 0,

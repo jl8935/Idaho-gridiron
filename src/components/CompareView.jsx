@@ -36,8 +36,8 @@ function StatCompareBar({ label, valA, valB, format = (v) => v, lowerIsBetter = 
     ? Math.min(100, Math.max(18, ((maxVal - numB) / maxVal) * 75 + 25))
     : Math.min(100, Math.max(8, (Math.abs(numB) / maxVal) * 100));
 
-  const safeColorA = ensureReadableBarColor(colorA, '#2563eb');
-  const safeColorB = ensureReadableBarColor(colorB, '#059669');
+  const safeColorA = ensureReadableBarColor(colorA, '#15803d');
+  const safeColorB = ensureReadableBarColor(colorB, '#111827');
 
   return (
     <div className="compare-bar-row">
@@ -279,14 +279,14 @@ export default function CompareView({
                       className="win-prob-fill-a"
                       style={{
                         width: `${data.edge.eloWinProbA}%`,
-                        backgroundColor: ensureReadableBarColor(data.teamA.primaryColor, '#2563eb'),
+                        backgroundColor: ensureReadableBarColor(data.teamA.primaryColor, '#15803d'),
                       }}
                     />
                     <div
                       className="win-prob-fill-b"
                       style={{
                         width: `${data.edge.eloWinProbB}%`,
-                        backgroundColor: ensureReadableBarColor(data.teamB.primaryColor, '#059669'),
+                        backgroundColor: ensureReadableBarColor(data.teamB.primaryColor, '#111827'),
                       }}
                     />
                   </div>
