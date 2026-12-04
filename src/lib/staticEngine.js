@@ -56,6 +56,10 @@ export async function loadStaticPowerRatings({ season = '26-27', pool = '11-man'
     return {
       ...t,
       asOfRecord: r.asOfRecord ?? t.overall,
+      confRecord: r.confRecord ?? '0-0',
+      pointsFor: r.pointsFor ?? 0,
+      pointsAgainst: r.pointsAgainst ?? 0,
+      streak: r.streak ?? '—',
       asOfGamesPlayed: r.asOfGamesPlayed ?? 0,
       asOfPpg: r.asOfPpg ?? 0,
       asOfPapg: r.asOfPapg ?? 0,
