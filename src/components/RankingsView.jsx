@@ -18,12 +18,10 @@ import { fetchPowerRatings } from '../lib/api.js';
 import TeamLogo from './TeamLogo.jsx';
 
 const CLASS_FILTERS = [
-  { id: '11-MAN', label: '11-MAN' },
   { id: '6A', label: '6A' },
   { id: '5A', label: '5A' },
   { id: '4A', label: '4A' },
   { id: '3A', label: '3A' },
-  { id: '8-MAN', label: '8-MAN' },
   { id: '2A', label: '2A' },
   { id: '1A', label: '1A' },
 ];
@@ -32,7 +30,7 @@ const RATING_MODELS = [
   {
     id: 'consensus',
     label: 'Consensus',
-    desc: 'Composite rank averaging Damped SRS, Colley Matrix, and Dynamic Elo — with MaxPreps beside it as a benchmark.',
+    desc: 'Composite rank averaging all 4 indexes: Damped SRS, Colley Matrix, Dynamic Elo, and MaxPreps.',
   },
   {
     id: 'maxpreps',
@@ -80,7 +78,7 @@ function MovementBadge({ movement }) {
 }
 
 function getPoolForClass(selectedClass) {
-  return ['8-MAN', '2A', '1A'].includes(selectedClass) ? '8-man' : '11-man';
+  return ['2A', '1A'].includes(selectedClass) ? '8-man' : '11-man';
 }
 
 export default function RankingsView({
@@ -101,10 +99,10 @@ export default function RankingsView({
   const [powerLoading, setPowerLoading] = useState(false);
   const [powerError, setPowerError] = useState(null);
 
-  const pool = getPoolForClass(selectedClass);
+  const activeClass = CLASS_FILTERS.some((f) => f.id === selectedClass) ? selectedClass : '6A';
+  const pool = getPoolForClass(activeClass);
   const isCustomModel = model !== 'maxpreps';
   const isConsensus = model === 'consensus';
-  const isSpecificClass = ['6A', '5A', '4A', '3A', '2A', '1A'].includes(selectedClass);
 
   // Always load pool power ratings so PF, PA, CONF, STREAK, and SRS/Colley/Elo are ready
   useEffect(() => {
@@ -131,10 +129,7 @@ export default function RankingsView({
   const baseTeams = rankingsData?.teams || [];
 
   const countsByFilter = useMemo(() => {
-    const map = {
-      '11-MAN': baseTeams.filter((t) => t.teamSize === 11).length,
-      '8-MAN': baseTeams.filter((t) => t.teamSize === 8).length,
-    };
+    const map = {};
     for (const cls of ['6A', '5A', '4A', '3A', '2A', '1A']) {
       map[cls] = baseTeams.filter((t) => t.className === cls).length;
     }
@@ -149,35 +144,28 @@ export default function RankingsView({
   }, [powerData, pool, baseTeams]);
 
   function getModelRank(team) {
-    if (model === 'maxpreps') return isSpecificClass ? team.classRank : team.stateRank;
-    if (model === 'consensus') return isSpecificClass ? team.consensusClassRank : team.consensusRank;
-    if (model === 'srs') return isSpecificClass ? team.srsClassRank : team.srsRank;
-    if (model === 'colley') return isSpecificClass ? team.colleyClassRank : team.colleyRank;
-    if (model === 'elo') return isSpecificClass ? team.eloClassRank : team.eloRank;
-    return team.stateRank;
+    if (model === 'maxpreps') return team.classRank;
+    if (model === 'consensus') return team.consensusClassRank;
+    if (model === 'srs') return team.srsClassRank;
+    if (model === 'colley') return team.colleyClassRank;
+    if (model === 'elo') return team.eloClassRank;
+    return team.classRank;
   }
 
   function getMetricRank(team, metric) {
-    if (metric === 'srs') return isSpecificClass ? team.srsClassRank : team.srsRank;
-    if (metric === 'colley') return isSpecificClass ? team.colleyClassRank : team.colleyRank;
-    if (metric === 'elo') return isSpecificClass ? team.eloClassRank : team.eloRank;
-    if (metric === 'maxpreps') return isSpecificClass ? team.classRank : team.stateRank;
+    if (metric === 'srs') return team.srsClassRank;
+    if (metric === 'colley') return team.colleyClassRank;
+    if (metric === 'elo') return team.eloClassRank;
+    if (metric === 'maxpreps') return team.classRank;
     return null;
   }
 
   function getConsensusAvg(team) {
-    return isSpecificClass ? (team.consensusClassAvg ?? team.consensusAvg) : team.consensusAvg;
+    return team.consensusClassAvg ?? team.consensusAvg;
   }
 
   const filteredTeams = useMemo(() => {
-    let list = activeTeamsSource;
-    if (selectedClass === '11-MAN') {
-      list = list.filter((t) => t.teamSize === 11);
-    } else if (selectedClass === '8-MAN') {
-      list = list.filter((t) => t.teamSize === 8);
-    } else if (isSpecificClass) {
-      list = list.filter((t) => t.className === selectedClass);
-    }
+    let list = activeTeamsSource.filter((t) => t.className === activeClass);
 
     const q = search.trim().toLowerCase();
     if (q) {
@@ -216,7 +204,7 @@ export default function RankingsView({
       else if (sortBy === 'team') cmp = a.schoolName.localeCompare(b.schoolName);
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [activeTeamsSource, selectedClass, isSpecificClass, search, sortBy, sortDir, model]);
+  }, [activeTeamsSource, activeClass, search, sortBy, sortDir, model]);
 
   function handleSort(col) {
     if (sortBy === col) {
@@ -260,8 +248,8 @@ export default function RankingsView({
                   key={f.id}
                   type="button"
                   role="tab"
-                  aria-selected={selectedClass === f.id}
-                  className={`seg-btn ${selectedClass === f.id ? 'is-active' : ''}`}
+                  aria-selected={activeClass === f.id}
+                  className={`seg-btn ${activeClass === f.id ? 'is-active' : ''}`}
                   onClick={() => onSelectClass(f.id)}
                 >
                   <span>{f.label}</span>
@@ -345,28 +333,27 @@ export default function RankingsView({
                 <thead>
                   <tr>
                     <th className="col-rank" onClick={() => handleSort('rank')}>
-                      <span>{isSpecificClass ? `${selectedClass} RK` : 'RK'}</span>
+                      <span>{`${activeClass} RK`}</span>
                       <SortIcon col="rank" />
                     </th>
                     <th className="col-team" onClick={() => handleSort('team')}>
                       <span>TEAM</span>
                       <SortIcon col="team" />
                     </th>
-                    <th className="col-class">CLS</th>
                     <th className="col-num" onClick={() => handleSort('record')}>
-                      <span>W-L</span>
                       <SortIcon col="record" />
+                      <span>W-L</span>
                     </th>
                     {hasPower && (
                       <>
                         <th className="col-num">CONF</th>
                         <th className="col-num" onClick={() => handleSort('pf')}>
-                          <span>PF</span>
                           <SortIcon col="pf" />
+                          <span>PF</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('pa')}>
-                          <span>PA</span>
                           <SortIcon col="pa" />
+                          <span>PA</span>
                         </th>
                         <th className="col-num">STK</th>
                       </>
@@ -375,24 +362,24 @@ export default function RankingsView({
                     {showCustomColumns && isConsensus ? (
                       <>
                         <th className="col-num col-highlight" onClick={() => handleSort('avg')}>
-                          <span>AVG</span>
                           <SortIcon col="avg" />
+                          <span>AVG</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('srsRank')}>
-                          <span>SRS</span>
                           <SortIcon col="srsRank" />
+                          <span>SRS</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('colleyRank')}>
-                          <span>COL</span>
                           <SortIcon col="colleyRank" />
+                          <span>COL</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('eloRank')}>
-                          <span>ELO</span>
                           <SortIcon col="eloRank" />
+                          <span>ELO</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('mpRank')}>
-                          <span>MP</span>
                           <SortIcon col="mpRank" />
+                          <span>MP</span>
                         </th>
                       </>
                     ) : showCustomColumns ? (
@@ -401,37 +388,37 @@ export default function RankingsView({
                           className={`col-num ${model === 'srs' ? 'col-highlight' : ''}`}
                           onClick={() => handleSort('srs')}
                         >
-                          <span>SRS</span>
                           <SortIcon col="srs" />
+                          <span>SRS</span>
                         </th>
                         <th
                           className={`col-num ${model === 'colley' ? 'col-highlight' : ''}`}
                           onClick={() => handleSort('colley')}
                         >
-                          <span>COLLEY</span>
                           <SortIcon col="colley" />
+                          <span>COLLEY</span>
                         </th>
                         <th
                           className={`col-num ${model === 'elo' ? 'col-highlight' : ''}`}
                           onClick={() => handleSort('elo')}
                         >
-                          <span>ELO</span>
                           <SortIcon col="elo" />
+                          <span>ELO</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('rating')}>
-                          <span>MP</span>
                           <SortIcon col="rating" />
+                          <span>MP</span>
                         </th>
                       </>
                     ) : (
                       <>
                         <th className="col-num col-highlight" onClick={() => handleSort('rating')}>
-                          <span>RATING</span>
                           <SortIcon col="rating" />
+                          <span>RATING</span>
                         </th>
                         <th className="col-num" onClick={() => handleSort('strength')}>
-                          <span>SOS</span>
                           <SortIcon col="strength" />
+                          <span>SOS</span>
                         </th>
                         <th className="col-move">MV</th>
                       </>
@@ -443,7 +430,7 @@ export default function RankingsView({
                 <tbody>
                   {filteredTeams.length === 0 ? (
                     <tr>
-                      <td colSpan={14} className="empty-cell">
+                      <td colSpan={13} className="empty-cell">
                         No Idaho teams match your current filter.
                       </td>
                     </tr>
@@ -480,9 +467,6 @@ export default function RankingsView({
                                 <span className="team-sub">{team.schoolFormattedName}</span>
                               </div>
                             </div>
-                          </td>
-                          <td className="col-class">
-                            <span className="class-tag">{team.className || '—'}</span>
                           </td>
                           <td className="col-num tabular bold">{team.overall}</td>
 
@@ -533,7 +517,7 @@ export default function RankingsView({
                                 </div>
                               </td>
                               <td className="col-num tabular">
-                                <div className="metric-rank-cell muted">
+                                <div className="metric-rank-cell">
                                   <span className="metric-rank-num">#{mpRk ?? '—'}</span>
                                   <span className="metric-rank-sub">{team.rating.toFixed(1)}</span>
                                 </div>
@@ -634,7 +618,6 @@ export default function RankingsView({
                       <div className="mobile-rank-info">
                         <div className="mobile-rank-title">
                           <span className="team-name display-caps">{team.schoolName}</span>
-                          {team.className && <span className="class-tag">{team.className}</span>}
                           <span className="bold tabular mobile-rec-inline">{team.overall}</span>
                           {hasPower && team.streak && (
                             <span

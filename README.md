@@ -30,5 +30,5 @@ npm.cmd run export:static
 3. **GitHub Pages**:
    - Go to **Repo Settings → Pages → Source: GitHub Actions** — the included `.github/workflows/deploy-pages.yml` builds and publishes automatically on every push to `main`.
 4. **Automated Friday Night Refreshes**:
-   - `.github/workflows/update-data.yml` automatically fetches the latest MaxPreps scores/rankings on Friday/Saturday nights and Sunday mornings during Aug–Nov (and can be triggered manually anytime from the **Actions** tab).
+   - `.github/workflows/update-data.yml` automatically fetches the latest MaxPreps scores/rankings on Friday, Saturday, Sunday, and Wednesday nights during Aug–Nov (and can be triggered manually anytime from the **Actions** tab).
    - For the **2027–28** season, run the workflow with `seasons: 27-28,26-27` (or update the default in `update-data.yml`).

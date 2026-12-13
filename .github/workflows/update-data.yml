@@ -8,9 +8,8 @@ on:
         required: false
         default: '26-27'
   schedule:
-    # Friday & Saturday nights (~11:30 PM MT) + Sunday morning (~10:30 AM MT) during Aug–Nov
-    - cron: '30 5 * 8-11 6,0'
-    - cron: '30 16 * 8-11 0'
+    # Friday, Saturday, Sunday & Wednesday nights (~11:30 PM MDT / 10:30 PM MST) during Aug–Nov
+    - cron: '30 5 * 8-11 0,1,4,6'
 
 permissions:
   contents: write

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Trophy,
+  TrendingUp,
   CalendarDays,
   Shield,
   Scale,
@@ -11,6 +12,7 @@ import {
 import { fetchRankings } from './lib/api.js';
 import ScoreboardTicker from './components/ScoreboardTicker.jsx';
 import RankingsView from './components/RankingsView.jsx';
+import TrendsView from './components/TrendsView.jsx';
 import ScoreboardView from './components/ScoreboardView.jsx';
 import TeamScheduleView from './components/TeamScheduleView.jsx';
 import CompareView from './components/CompareView.jsx';
@@ -21,6 +23,7 @@ const SEASON_DISPLAY_LABEL = '2026 SEASON';
 
 const TABS = [
   { id: 'rankings', label: 'Rankings', icon: Trophy },
+  { id: 'trends', label: 'Movers', icon: TrendingUp },
   { id: 'scoreboard', label: 'Scoreboard', icon: CalendarDays },
   { id: 'team', label: 'Team Schedule', icon: Shield },
   { id: 'compare', label: 'Matchups', icon: Scale },
@@ -29,7 +32,7 @@ const TABS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('rankings');
-  const [selectedClass, setSelectedClass] = useState('11-MAN');
+  const [selectedClass, setSelectedClass] = useState('6A');
   const [selectedTeamPath, setSelectedTeamPath] = useState('');
   const [compareA, setCompareA] = useState('');
   const [compareB, setCompareB] = useState('');
@@ -97,10 +100,16 @@ export default function App() {
       <header className="top-header">
         <div className="container header-inner">
           <div className="brand-block" onClick={() => setActiveTab('rankings')}>
-            <div className="brand-mark">ID</div>
+            <img
+              src={`${(import.meta.env.BASE_URL || './').replace(/\/?$/, '/')}icon.svg`}
+              alt="Idaho HS Gridiron Index"
+              className="brand-mark-img"
+              width={40}
+              height={40}
+            />
             <div className="brand-copy">
-              <h1 className="brand-title">IDAHO GRIDIRON</h1>
-              <p className="brand-sub">IHSAA 6A–1A Scores, Standings &amp; Playoff Brackets</p>
+              <h1 className="brand-title">IDAHO HS GRIDIRON INDEX</h1>
+              <p className="brand-sub">IHSAA 6A–1A Scores, Standings &amp; Power Rankings</p>
             </div>
           </div>
 
@@ -162,6 +171,17 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'trends' && (
+              <TrendsView
+                rankingsData={rankingsData}
+                season={CURRENT_SEASON}
+                selectedClass={selectedClass}
+                onSelectClass={setSelectedClass}
+                onOpenTeam={handleOpenTeam}
+                onCompareMatchup={handleCompareMatchup}
+              />
+            )}
+
             {activeTab === 'scoreboard' && (
               <ScoreboardView
                 season={CURRENT_SEASON}
@@ -202,6 +222,26 @@ export default function App() {
           </>
         )}
       </main>
+
+      {/* Editorial Footer */}
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <span className="footer-brand display-caps">IDAHO HS GRIDIRON INDEX</span>
+          <span className="footer-meta tabular">
+            IHSAA 6A–1A · {rankingsData?.counts?.total || 133} Teams
+            {(rankingsData?.exportedAt || rankingsData?.lastUpdated) && (
+              <>
+                {' · '}
+                Updated{' '}
+                {new Date(rankingsData.exportedAt || rankingsData.lastUpdated).toLocaleDateString(
+                  'en-US',
+                  { month: 'short', day: 'numeric', year: 'numeric' }
+                )}
+              </>
+            )}
+          </span>
+        </div>
+      </footer>
 
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">

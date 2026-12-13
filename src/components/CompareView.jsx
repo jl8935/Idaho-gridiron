@@ -247,9 +247,6 @@ export default function CompareView({
                     {data.teamA.className} #{data.teamA.classRank}
                   </span>
                 )}
-                {data.teamA.stateRank && (
-                  <span className="hero-pill">#{data.teamA.stateRank} State</span>
-                )}
               </div>
               <h3>{data.teamA.schoolName}</h3>
               <p className="compare-team-rec tabular">
@@ -334,9 +331,6 @@ export default function CompareView({
                   <span className={`class-badge class-${data.teamB.className.toLowerCase()}`}>
                     {data.teamB.className} #{data.teamB.classRank}
                   </span>
-                )}
-                {data.teamB.stateRank && (
-                  <span className="hero-pill">#{data.teamB.stateRank} State</span>
                 )}
               </div>
               <h3>{data.teamB.schoolName}</h3>

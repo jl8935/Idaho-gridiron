@@ -3,7 +3,7 @@
  *   1. Damped SRS (Ridge-regularized Simple Rating System with capped MOV & HFA)
  *   2. Colley Matrix (Win/Loss only with built-in Bayesian 0.500 prior)
  *   3. Dynamic Elo (Chronological MOV-adjusted Elo with per-game swings & win probability)
- *   4. Consensus (Composite rank across SRS, Colley, and Dynamic Elo)
+ *   4. Consensus (Composite rank across SRS, Colley, Dynamic Elo, and MaxPreps)
  *
  * Designed to stay stable mid-season (even with disconnected conferences in Weeks 1–4)
  * and converge smoothly through the playoffs.
@@ -150,6 +150,7 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
   const eloMap = new Map();
   const eloHistoryByTeam = new Map();
   const contestEloDeltas = new Map(); // contestId -> { awayDelta, homeDelta, awayPre, homePre, awayWinProb }
+  const upsets = [];
 
   for (const p of nodePaths) {
     eloMap.set(p, ELO_START);
@@ -238,6 +239,44 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     const expHome = eloWinProbability(preHome, preAway, eloHfa);
     const expAway = 1 - expHome;
 
+    // Record Idaho-vs-Idaho upsets once both teams have at least 2 prior games (so Elo has separated)
+    const homePriorGames = stHome.gamesPlayed - 1;
+    const awayPriorGames = stAway.gamesPlayed - 1;
+    const bothIdaho = idahoSet.has(pHome) && idahoSet.has(pAway);
+    if (bothIdaho && homePriorGames >= 2 && awayPriorGames >= 2 && resHome !== 0.5) {
+      const winnerIsHome = resHome === 1;
+      const winnerProb = winnerIsHome ? expHome : expAway;
+      if (winnerProb < 0.48) {
+        const winnerSide = winnerIsHome ? g.home : g.away;
+        const loserSide = winnerIsHome ? g.away : g.home;
+        upsets.push({
+          contestId: g.contestId,
+          date: g.date,
+          weekKey: g.weekKey,
+          isPlayoff: Boolean(g.isPlayoff),
+          bracketName: g.bracketName || null,
+          winnerWinProb: Number((winnerProb * 100).toFixed(1)),
+          eloSwing: 0, // filled right after delta calculation
+          winner: {
+            teamPath: winnerSide.teamPath,
+            schoolName: winnerSide.schoolName,
+            className: winnerSide.className || null,
+            score: Number(winnerSide.score),
+            mascotUrl: winnerSide.mascotUrl || '',
+            acronym: winnerSide.acronym || '',
+          },
+          loser: {
+            teamPath: loserSide.teamPath,
+            schoolName: loserSide.schoolName,
+            className: loserSide.className || null,
+            score: Number(loserSide.score),
+            mascotUrl: loserSide.mascotUrl || '',
+            acronym: loserSide.acronym || '',
+          },
+        });
+      }
+    }
+
     const absMargin = Math.min(Math.abs(rawDiffHome), 35);
     const winnerPreDiff =
       resHome === 1 ? preHome + eloHfa - preAway : resHome === 0 ? preAway - (preHome + eloHfa) : 0;
@@ -248,9 +287,13 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     const playoffMult = g.isPlayoff ? 1.15 : 1.0;
 
     // Slightly damp Elo changes when an out-of-state 1-game visitor plays
-    const oosMult = idahoSet.has(pHome) && idahoSet.has(pAway) ? 1.0 : 0.75;
+    const oosMult = bothIdaho ? 1.0 : 0.75;
     const deltaHome = ELO_K * movMult * playoffMult * oosMult * (resHome - expHome);
     const deltaAway = -deltaHome;
+
+    if (upsets.length > 0 && upsets[upsets.length - 1].contestId === g.contestId) {
+      upsets[upsets.length - 1].eloSwing = Number(Math.abs(deltaHome).toFixed(1));
+    }
 
     const postHome = preHome + deltaHome;
     const postAway = preAway + deltaAway;
@@ -273,6 +316,13 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
         date: g.date,
         eloAfter: Number(postHome.toFixed(1)),
         delta: Number(deltaHome.toFixed(1)),
+        result: resHome === 1 ? 'W' : resHome === 0 ? 'L' : 'T',
+        teamScore: sHome,
+        oppScore: sAway,
+        oppName: g.away.schoolName || '',
+        oppPath: pAway,
+        isPlayoff: Boolean(g.isPlayoff),
+        homeAway: g.isNeutral ? 'neutral' : 'home',
       });
     }
     if (idahoSet.has(pAway)) {
@@ -282,6 +332,13 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
         date: g.date,
         eloAfter: Number(postAway.toFixed(1)),
         delta: Number(deltaAway.toFixed(1)),
+        result: resHome === 0 ? 'W' : resHome === 1 ? 'L' : 'T',
+        teamScore: sAway,
+        oppScore: sHome,
+        oppName: g.home.schoolName || '',
+        oppPath: pHome,
+        isPlayoff: Boolean(g.isPlayoff),
+        homeAway: g.isNeutral ? 'neutral' : 'away',
       });
     }
   }
@@ -333,6 +390,8 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     return {
       teamPath: t.teamPath,
       className: t.className,
+      mpStateRank: typeof t.stateRank === 'number' ? t.stateRank : null,
+      mpClassRank: typeof t.classRank === 'number' ? t.classRank : null,
       asOfRecord: st.ties > 0 ? `${st.wins}-${st.losses}-${st.ties}` : `${st.wins}-${st.losses}`,
       confRecord: `${st.confWins || 0}-${st.confLosses || 0}`,
       pointsFor: st.pointsFor || 0,
@@ -362,9 +421,21 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
   assignRanks(results, 'colley', 'colleyRank');
   assignRanks(results, 'elo', 'eloRank');
 
-  // Consensus score = average rank across SRS, Colley, Elo (lower is better)
+  // Consensus score = average rank across SRS, Colley, Elo, and MaxPreps (lower is better)
+  const includeMp = !asOfWeekKey;
+  const meanRanks = (vals) => {
+    const valid = vals.filter((v) => typeof v === 'number' && Number.isFinite(v));
+    if (!valid.length) return null;
+    return Number((valid.reduce((s, v) => s + v, 0) / valid.length).toFixed(2));
+  };
+
   for (const item of results) {
-    item.consensusAvg = Number(((item.srsRank + item.colleyRank + item.eloRank) / 3).toFixed(2));
+    item.consensusAvg = meanRanks([
+      item.srsRank,
+      item.colleyRank,
+      item.eloRank,
+      includeMp ? item.mpStateRank : null,
+    ]);
   }
   const byConsensus = [...results].sort((a, b) => {
     if (a.consensusAvg !== b.consensusAvg) return a.consensusAvg - b.consensusAvg;
@@ -386,9 +457,12 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     assignRanks(group, 'colley', 'colleyClassRank');
     assignRanks(group, 'elo', 'eloClassRank');
     for (const item of group) {
-      item.consensusClassAvg = Number(
-        ((item.srsClassRank + item.colleyClassRank + item.eloClassRank) / 3).toFixed(2)
-      );
+      item.consensusClassAvg = meanRanks([
+        item.srsClassRank,
+        item.colleyClassRank,
+        item.eloClassRank,
+        includeMp ? item.mpClassRank : null,
+      ]);
     }
     const cSorted = [...group].sort((a, b) => {
       if (a.consensusClassAvg !== b.consensusClassAvg) return a.consensusClassAvg - b.consensusClassAvg;
@@ -400,10 +474,13 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     });
   }
 
+  upsets.sort((a, b) => a.winnerWinProb - b.winnerWinProb);
+
   const byTeamPath = new Map(results.map((r) => [r.teamPath, r]));
   return {
     gamesAnalyzed: completedGames.length,
     byTeamPath,
     contestEloDeltas,
+    upsets,
   };
 }

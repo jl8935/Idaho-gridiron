@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 const MODEL_SUMMARY = [
   {
     name: 'Consensus (Avg Rk)',
-    inputs: 'Average of SRS, Colley & Elo ranks',
+    inputs: 'Average of SRS, Colley, Elo & MaxPreps ranks',
     mov: 'Balanced',
     sos: 'High',
     bestFor: 'Overall state & class rankings with no single-model distortion',
@@ -93,13 +93,13 @@ export default function RankingsFaqView({ onBackToRankings }) {
             <span className="ed-tag tag-turf">DEFAULT VIEW</span>
           </div>
           <p>
-            No single computer poll is perfect — margin-based systems can favor blowout teams, while win/loss systems treat a 1-point survival the same as a 40-point rout. <strong>Consensus</strong> takes the arithmetic mean of each team&apos;s rank across <strong>Damped SRS</strong>, <strong>Colley Matrix</strong>, and <strong>Dynamic Elo</strong>.
+            No single computer poll is perfect — margin-based systems can favor blowout teams, while win/loss systems treat a 1-point survival the same as a 40-point rout. <strong>Consensus</strong> takes the arithmetic mean of each team&apos;s class rank across all four indexes: <strong>Damped SRS</strong>, <strong>Colley Matrix</strong>, <strong>Dynamic Elo</strong>, and <strong>MaxPreps</strong>.
           </p>
           <div className="faq-formula">
-            Avg Rk = (SRS Rank + Colley Rank + Elo Rank) / 3
+            Avg Rk = (SRS Rank + Colley Rank + Elo Rank + MaxPreps Rank) / 4
           </div>
           <p className="faq-note">
-            When you filter to a single classification (e.g., <strong>Class 6A</strong>), every rank column switches to that class&apos;s standings and <strong>Avg Rk</strong> recalculates from those class ranks so the numbers add up cleanly inside each division. <strong>MaxPreps Rk</strong> sits beside them as an external benchmark.
+            Every classification (<strong>6A</strong> through <strong>1A</strong>) is ranked strictly within its own division, and <strong>Avg Rk</strong> is computed directly from those class ranks so the four columns always average cleanly.
           </p>
         </article>
 
@@ -177,15 +177,15 @@ export default function RankingsFaqView({ onBackToRankings }) {
             </p>
           </div>
           <div className="faq-qa-item">
-            <h4>Why can a 3A or 4A team rank above a 6A team in Consensus while MaxPreps disagrees?</h4>
+            <h4>Why do our three custom models sometimes disagree with MaxPreps?</h4>
             <p>
-              Our three transparent models only use the current season&apos;s recorded games with zero preseason or enrollment bias. MaxPreps&apos;s proprietary rating incorporates multi-year history and national/interstate priors. Displaying <strong>MaxPreps Rk</strong> beside Consensus — and letting you filter to a single class — gives you both perspectives immediately.
+              Damped SRS, Colley Matrix, and Dynamic Elo only use the current season&apos;s recorded games with zero preseason or enrollment bias, whereas MaxPreps&apos;s proprietary rating incorporates multi-year history and national/interstate priors. Averaging all four in <strong>Consensus</strong> balances current-season resume with broader context.
             </p>
           </div>
           <div className="faq-qa-item">
             <h4>Where does the data come from and when does it update?</h4>
             <p>
-              All game schedules, scores, and MaxPreps benchmark ratings are sourced from public MaxPreps Idaho football pages. During the August–November season, automated workflows refresh snapshots Friday night, Saturday night, and Sunday morning.
+              All game schedules, scores, and MaxPreps benchmark ratings are sourced from public MaxPreps Idaho football pages. During the August–November season, automated workflows refresh snapshots Friday, Saturday, Sunday, and Wednesday nights.
             </p>
           </div>
         </div>

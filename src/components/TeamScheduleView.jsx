@@ -135,11 +135,6 @@ export default function TeamScheduleView({
                       Class {rankInfo.className} #{rankInfo.classRank}
                     </span>
                   )}
-                  {rankInfo?.stateRank && (
-                    <span className="hero-pill">
-                      #{rankInfo.stateRank} Idaho {rankInfo.teamSize === 8 ? '8-Man' : '11-Man'}
-                    </span>
-                  )}
                   {stats?.streak && (
                     <span
                       className={`hero-pill ${
@@ -235,22 +230,24 @@ export default function TeamScheduleView({
 
             {powerRatings && (
               <div className="hero-power-strip">
-                <span className="hero-power-label">POWER MODELS</span>
+                <span className="hero-power-label">
+                  POWER MODELS{rankInfo?.className ? ` (${rankInfo.className})` : ''}
+                </span>
                 <span className="hero-power-pill">
-                  Consensus <strong>#{powerRatings.consensusRank}</strong>
+                  Consensus <strong>#{powerRatings.consensusClassRank ?? powerRatings.consensusRank}</strong>
                 </span>
                 <span className="hero-power-pill">
                   SRS{' '}
                   <strong>
                     {powerRatings.srs > 0 ? `+${powerRatings.srs.toFixed(1)}` : powerRatings.srs.toFixed(1)}
                   </strong>{' '}
-                  (#{powerRatings.srsRank})
+                  (#{powerRatings.srsClassRank ?? powerRatings.srsRank})
                 </span>
                 <span className="hero-power-pill">
-                  Colley <strong>{powerRatings.colley.toFixed(3)}</strong> (#{powerRatings.colleyRank})
+                  Colley <strong>{powerRatings.colley.toFixed(3)}</strong> (#{powerRatings.colleyClassRank ?? powerRatings.colleyRank})
                 </span>
                 <span className="hero-power-pill">
-                  Elo <strong>{Math.round(powerRatings.elo)}</strong> (#{powerRatings.eloRank})
+                  Elo <strong>{Math.round(powerRatings.elo)}</strong> (#{powerRatings.eloClassRank ?? powerRatings.eloRank})
                 </span>
               </div>
             )}
