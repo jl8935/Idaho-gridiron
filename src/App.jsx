@@ -102,14 +102,14 @@ export default function App() {
           <div className="brand-block" onClick={() => setActiveTab('rankings')}>
             <img
               src={`${(import.meta.env.BASE_URL || './').replace(/\/?$/, '/')}icon.svg`}
-              alt="Idaho HS Gridiron Index"
+              alt="Idaho Prep Index"
               className="brand-mark-img"
               width={40}
               height={40}
             />
             <div className="brand-copy">
-              <h1 className="brand-title">IDAHO HS GRIDIRON INDEX</h1>
-              <p className="brand-sub">IHSAA 6A–1A Scores, Standings &amp; Power Rankings</p>
+              <h1 className="brand-title">IDAHO PREP INDEX</h1>
+              <p className="brand-sub">Idaho HS Football · 6A–1A Scores, Standings &amp; Power Rankings</p>
             </div>
           </div>
 
@@ -226,9 +226,23 @@ export default function App() {
       {/* Editorial Footer */}
       <footer className="site-footer">
         <div className="container footer-inner">
-          <span className="footer-brand display-caps">IDAHO HS GRIDIRON INDEX</span>
+          <div className="footer-left">
+            <span className="footer-brand display-caps">IDAHO PREP INDEX</span>
+            <a
+              href="https://x.com/IDPrepIndex"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-social-link"
+              aria-label="Follow @IDPrepIndex on X"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+              <span>@IDPrepIndex</span>
+            </a>
+          </div>
           <span className="footer-meta tabular">
-            IHSAA 6A–1A · {rankingsData?.counts?.total || 133} Teams
+            Idaho HS Football · 6A–1A · {rankingsData?.counts?.total || 133} Teams
             {(rankingsData?.exportedAt || rankingsData?.lastUpdated) && (
               <>
                 {' · '}

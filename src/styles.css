@@ -11,12 +11,15 @@
   --border: #d1d5db;
   --border-strong: #111827;
 
-  --accent: #15803d;
-  --accent-soft: #dcfce7;
-  --accent-hover: #166534;
+  --accent: #123468;
+  --accent-soft: #dbeafe;
+  --accent-hover: #0e2852;
 
-  --gold: #d97706;
-  --gold-soft: #fef3c7;
+  --win: #15803d;
+  --win-soft: #dcfce7;
+
+  --gold: #ca8a04;
+  --gold-soft: #fef9c3;
 
   --loss: #b91c1c;
   --loss-soft: #fee2e2;
@@ -64,7 +67,7 @@ select {
 }
 
 .text-win {
-  color: var(--accent);
+  color: var(--win);
 }
 
 .text-loss {
@@ -93,6 +96,7 @@ select {
   z-index: 40;
   background: var(--surface);
   color: var(--ink);
+  border-top: 3px solid #eab308;
   border-bottom: 2px solid var(--border-strong);
 }
 
@@ -2985,7 +2989,7 @@ select {
 }
 
 .trends-delta.is-up {
-  color: var(--accent);
+  color: var(--win);
 }
 
 .trends-delta.is-down {
@@ -3161,6 +3165,33 @@ select {
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--ink);
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.footer-social-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .footer-meta {
