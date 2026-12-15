@@ -151,6 +151,7 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
   const eloHistoryByTeam = new Map();
   const contestEloDeltas = new Map(); // contestId -> { awayDelta, homeDelta, awayPre, homePre, awayWinProb }
   const upsets = [];
+  const completedIdahoSnapshots = [];
 
   for (const p of nodePaths) {
     eloMap.set(p, ELO_START);
@@ -239,11 +240,46 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
     const expHome = eloWinProbability(preHome, preAway, eloHfa);
     const expAway = 1 - expHome;
 
-    // Record Idaho-vs-Idaho upsets once both teams have at least 2 prior games (so Elo has separated)
+    // Record Idaho-vs-Idaho upsets & pregame projections once both teams have at least 2 prior games
     const homePriorGames = stHome.gamesPlayed - 1;
     const awayPriorGames = stAway.gamesPlayed - 1;
     const bothIdaho = idahoSet.has(pHome) && idahoSet.has(pAway);
     if (bothIdaho && homePriorGames >= 2 && awayPriorGames >= 2 && resHome !== 0.5) {
+      const homeFavored = expHome >= 0.5;
+      const favSide = homeFavored ? g.home : g.away;
+      const dogSide = homeFavored ? g.away : g.home;
+      const favProb = Number(((homeFavored ? expHome : expAway) * 100).toFixed(1));
+      const dogProb = Number((100 - favProb).toFixed(1));
+      const favWon = (homeFavored && resHome === 1) || (!homeFavored && resHome === 0);
+
+      completedIdahoSnapshots.push({
+        contestId: g.contestId,
+        date: g.date,
+        weekKey: g.weekKey,
+        isPlayoff: Boolean(g.isPlayoff),
+        isNeutral: Boolean(g.isNeutral),
+        homeFavored,
+        favoriteWinProb: favProb,
+        underdogWinProb: dogProb,
+        favoriteWon: favWon,
+        favorite: {
+          teamPath: favSide.teamPath,
+          schoolName: favSide.schoolName,
+          className: favSide.className || null,
+          score: Number(favSide.score),
+          mascotUrl: favSide.mascotUrl || '',
+          acronym: favSide.acronym || '',
+        },
+        underdog: {
+          teamPath: dogSide.teamPath,
+          schoolName: dogSide.schoolName,
+          className: dogSide.className || null,
+          score: Number(dogSide.score),
+          mascotUrl: dogSide.mascotUrl || '',
+          acronym: dogSide.acronym || '',
+        },
+      });
+
       const winnerIsHome = resHome === 1;
       const winnerProb = winnerIsHome ? expHome : expAway;
       if (winnerProb < 0.48) {
@@ -477,10 +513,87 @@ export function computePoolRatings(poolTeams, games, { asOfWeekKey = null } = {}
   upsets.sort((a, b) => a.winnerWinProb - b.winnerWinProb);
 
   const byTeamPath = new Map(results.map((r) => [r.teamPath, r]));
+
+  // Helper: round projected spread to clean 0.5 increments
+  const roundHalf = (val) => Math.round(val * 2) / 2;
+
+  // Build upcoming slate (unplayed Idaho-vs-Idaho games in the pool) with live SRS spreads & Elo win probs
+  const upcomingSlate = games
+    .filter((g) => !g.hasResult && idahoSet.has(g.away?.teamPath) && idahoSet.has(g.home?.teamPath))
+    .map((g) => {
+      const rHome = byTeamPath.get(g.home.teamPath);
+      const rAway = byTeamPath.get(g.away.teamPath);
+      const eloHfa = g.isNeutral ? 0 : ELO_HFA;
+      const srsHfa = g.isNeutral ? 0 : SRS_HFA;
+      const expHome = eloWinProbability(rHome?.elo ?? ELO_START, rAway?.elo ?? ELO_START, eloHfa);
+      const homeFavored = expHome >= 0.5;
+      const favSide = homeFavored ? g.home : g.away;
+      const dogSide = homeFavored ? g.away : g.home;
+      const rFav = homeFavored ? rHome : rAway;
+      const rDog = homeFavored ? rAway : rHome;
+      const favProb = Number(((homeFavored ? expHome : 1 - expHome) * 100).toFixed(1));
+      const dogProb = Number((100 - favProb).toFixed(1));
+      const rawSpreadFav = homeFavored
+        ? (rHome?.srs ?? 0) - (rAway?.srs ?? 0) + srsHfa
+        : (rAway?.srs ?? 0) - (rHome?.srs ?? 0) - srsHfa;
+
+      return {
+        contestId: g.contestId,
+        date: g.date,
+        weekKey: g.weekKey,
+        isPlayoff: Boolean(g.isPlayoff),
+        isNeutral: Boolean(g.isNeutral),
+        favoriteWinProb: favProb,
+        underdogWinProb: dogProb,
+        projectedMargin: Math.max(0.5, roundHalf(Math.abs(rawSpreadFav))),
+        favorite: {
+          teamPath: favSide.teamPath,
+          schoolName: favSide.schoolName,
+          className: favSide.className || rFav?.className || null,
+          classRank: rFav?.consensusClassRank ?? null,
+          mascotUrl: favSide.mascotUrl || '',
+          acronym: favSide.acronym || '',
+        },
+        underdog: {
+          teamPath: dogSide.teamPath,
+          schoolName: dogSide.schoolName,
+          className: dogSide.className || rDog?.className || null,
+          classRank: rDog?.consensusClassRank ?? null,
+          mascotUrl: dogSide.mascotUrl || '',
+          acronym: dogSide.acronym || '',
+        },
+      };
+    })
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+  // Attach solved SRS spread + class rank to completed snapshots for Season Rewind (Locks & Closest Calls)
+  const rewindGames = completedIdahoSnapshots.map((s) => {
+    const rFav = byTeamPath.get(s.favorite.teamPath);
+    const rDog = byTeamPath.get(s.underdog.teamPath);
+    const srsHfa = s.isNeutral ? 0 : SRS_HFA;
+    const rawSpreadFav = s.homeFavored
+      ? (rFav?.srs ?? 0) - (rDog?.srs ?? 0) + srsHfa
+      : (rFav?.srs ?? 0) - (rDog?.srs ?? 0) - srsHfa;
+    return {
+      ...s,
+      projectedMargin: Math.max(0.5, roundHalf(Math.abs(rawSpreadFav))),
+      favorite: {
+        ...s.favorite,
+        classRank: rFav?.consensusClassRank ?? null,
+      },
+      underdog: {
+        ...s.underdog,
+        classRank: rDog?.consensusClassRank ?? null,
+      },
+    };
+  });
+
   return {
     gamesAnalyzed: completedGames.length,
     byTeamPath,
     contestEloDeltas,
     upsets,
+    upcomingSlate,
+    rewindGames,
   };
 }

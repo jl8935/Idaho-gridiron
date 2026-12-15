@@ -96,6 +96,8 @@ export async function loadStaticPowerRatings({ season = '26-27', pool = '11-man'
     cachedAt: bundle.exportedAt,
     teams: enrichedTeams,
     upsets: computed.upsets || [],
+    upcomingSlate: computed.upcomingSlate || [],
+    rewindGames: computed.rewindGames || [],
   };
 
   powerCache.set(cacheKey, payload);

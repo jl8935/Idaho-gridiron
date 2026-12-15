@@ -909,6 +909,8 @@ export async function getPowerRatings({
     cachedAt: scoreboard.cachedAt,
     teams: enrichedTeams,
     upsets: computed.upsets || [],
+    upcomingSlate: computed.upcomingSlate || [],
+    rewindGames: computed.rewindGames || [],
     _contestEloDeltas: computed.contestEloDeltas,
   };
 }

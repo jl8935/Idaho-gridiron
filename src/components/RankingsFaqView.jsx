@@ -183,9 +183,15 @@ export default function RankingsFaqView({ onBackToRankings }) {
             </p>
           </div>
           <div className="faq-qa-item">
+            <h4>Why can a team&apos;s rating drop—or stay flat—after a win?</h4>
+            <p>
+              In opponent-adjusted margin and expectation models (Damped SRS, Dynamic Elo, and MaxPreps), beating a heavy underdog by less than the projected point spread—or facing a low-rated late-season opponent—can slightly lower a team&apos;s rating even after a victory.
+            </p>
+          </div>
+          <div className="faq-qa-item">
             <h4>Where does the data come from and when does it update?</h4>
             <p>
-              All game schedules, scores, and MaxPreps benchmark ratings are sourced from public MaxPreps Idaho football pages. During the August–November season, automated workflows refresh snapshots Friday, Saturday, Sunday, and Wednesday nights.
+              All game schedules, scores, and MaxPreps benchmark ratings are sourced from public MaxPreps Idaho football pages. During the August–November season, automated workflows refresh snapshots Friday, Saturday, Sunday, and Wednesday nights. All models rely strictly on verified final game scores rather than self-reported individual player stats so every school is evaluated on identical objective data.
             </p>
           </div>
         </div>
